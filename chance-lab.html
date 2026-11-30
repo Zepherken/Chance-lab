@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chance Lab — Probability Arcade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(145deg,#101a3a,#233d74);color:#fff}
+main{max-width:720px;margin:auto;padding:20px;background:linear-gradient(145deg,#101a3a,#233d74);border:1px solid #ffffff35;border-radius:20px;box-shadow:0 10px 30px #0003}
+h1{text-align:center;font-size:2.2rem;margin-bottom:4px} .subtitle{text-align:center;margin-top:0}
+.box{background:#ffffff14;border:1px solid #ffffff30;border-radius:14px;padding:14px;margin:10px 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px}.stats .box{flex:1;min-width:110px}
+.num{font-size:28px;font-weight:900}
+button{border:0;border-radius:12px;padding:12px 16px;background:#f4c542;color:#15213c;font-weight:800;cursor:pointer;margin:4px}
+button:hover{filter:brightness(1.05)}button:disabled{opacity:.45;cursor:default}
+select{padding:10px;border-radius:10px;font-size:16px}
+canvas{display:block;width:100%;height:210px;background:#fff;border-radius:12px}
+.small{font-size:.92rem;color:#d8e5ff}#answers button{display:block;width:100%;text-align:left}
+</style>
+</head>
+<body>
+<main id="game">
+<h1>🎲 CHANCE LAB</h1><p class="subtitle">The Probability Arcade</p>
+<div class="box"><b>MISSION</b><br>Find the probability of rolling a sum of 7 with two dice. Predict, simulate 100+ trials, and compare relative frequency with theoretical probability.</div>
+<div class="stats">
+<div class="box"><div>⭐ Score</div><div class="num" id="score">0</div></div>
+<div class="box"><div>🎯 Trials</div><div class="num" id="trials">0</div></div>
+<div class="box"><div>🔥 Streak</div><div class="num" id="streak">0</div></div>
+</div>
+<div class="box"><b>1. Make your prediction</b><p>What percentage of two-dice rolls will add up to 7?</p>
+<select id="prediction"><option value="10">10%</option><option value="16.67">16.67%</option><option value="25">25%</option><option value="50">50%</option></select>
+<button id="lockBtn">Lock Prediction</button><p id="predmsg" aria-live="polite"></p></div>
+<div class="box"><b>2. Run the simulation</b><p>Run 100, 500 or 1000 trials to test your prediction.</p>
+<button data-trials="100">▶ 100 trials</button><button data-trials="500">▶ 500 trials</button><button data-trials="1000">▶ 1000 trials</button><p id="result" aria-live="polite">Ready for your experiment!</p></div>
+<div class="box"><b>📊 Experimental Results</b><p id="freq">Relative frequency: --</p><p>Theoretical probability: 16.67% (6 out of 36 possible combinations)</p><canvas id="chart" width="650" height="210" aria-label="Chart comparing relative frequency and theoretical probability"></canvas><p class="small">The dashed line represents the theoretical probability of 16.67%.</p></div>
+<div class="box"><b>3. Maths Challenge</b><p id="question">Run at least 100 trials to unlock the challenge.</p><div id="answers"></div><p id="quizmsg" aria-live="polite"></p></div>
+<div class="box"><b>🏆 Mission progress</b><p id="progress">0 / 100 trials completed</p><p id="badge">Badge: 🧪 Rookie Scientist</p></div>
+<button id="reset">↻ Reset Game</button>
+</main>
+<script>
+(() => {
+ const el=id=>document.getElementById(id);
+ let trials=0,hits=0,score=0,streak=0,predLocked=false,quizDone=false,chartData=[];
+ function draw(){
+  const c=el('chart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#162b4b';ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle='#ffffff40';ctx.lineWidth=1;for(let y=0;y<=100;y+=20){let py=180-y*1.5;ctx.beginPath();ctx.moveTo(40,py);ctx.lineTo(620,py);ctx.stroke();}
+  ctx.fillStyle='white';ctx.font='14px sans-serif';ctx.fillText('Relative frequency (%)',10,18);
+  if(chartData.length){ctx.strokeStyle='#ffd451';ctx.lineWidth=3;ctx.beginPath();chartData.forEach((v,i)=>{let x=40+i*(580/(chartData.length-1||1)),y=180-v*1.5;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();}
+  ctx.strokeStyle='#60e6b1';ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(40,155);ctx.lineTo(620,155);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#60e6b1';ctx.fillText('Theory: 16.67%',480,147);
+ }
+ el('lockBtn').onclick=()=>{if(predLocked)return;predLocked=true;let p=parseFloat(el('prediction').value);if(p===16.67){score+=100;el('predmsg').textContent='🎯 Correct! 6 of the 36 possible outcomes sum to 7. +100 points!';}else{el('predmsg').textContent='Prediction locked! The theoretical probability is 6/36 = 16.67%. Let’s test it!';}el('score').textContent=score;el('prediction').disabled=true;el('lockBtn').disabled=true;};
+ function runTrials(n){if(!predLocked){el('predmsg').textContent='Lock in your prediction first!';return;}let batchHits=0;for(let i=0;i<n;i++){let a=Math.floor(Math.random()*6)+1,b=Math.floor(Math.random()*6)+1;if(a+b===7){hits++;batchHits++;}trials++;}let rel=hits/trials*100;chartData.push(rel);if(chartData.length>100)chartData.shift();score+=batchHits*5;el('trials').textContent=trials;el('score').textContent=score;el('result').textContent=`🎲 ${n} new trials completed! ${batchHits} rolls summed to 7.`;el('freq').textContent=`${hits} successes out of ${trials} trials = ${rel.toFixed(2)}%`;el('progress').textContent=`${trials} / 100 trials completed`;el('badge').textContent=trials>=1000?'Badge: 🏅 Probability Master':trials>=500?'Badge: 📈 Data Detective':trials>=100?'Badge: 🧪 Experimenter':'Badge: 🧪 Rookie Scientist';draw();if(trials>=100&&!quizDone)quiz();}
+ function quiz(){el('question').textContent='Why does relative frequency often move closer to theoretical probability as the number of trials increases?';el('answers').innerHTML='<button data-a="0">A. The dice change to become more accurate.</button><button data-a="1">B. More trials reduce the impact of random variation.</button><button data-a="2">C. The dice start favouring 7.</button>';el('answers').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(quizDone)return;quizDone=true;if(b.dataset.a==='1'){score+=250;streak++;el('quizmsg').textContent='✅ Correct! +250 points. That’s the Law of Large Numbers!';}else{el('quizmsg').textContent='❌ The answer is B. More trials usually reduce the impact of random variation.';streak=0;}el('score').textContent=score;el('streak').textContent=streak;el('answers').innerHTML='';});}
+ document.querySelectorAll('[data-trials]').forEach(b=>b.onclick=()=>runTrials(Number(b.dataset.trials)));
+ el('reset').onclick=()=>{trials=0;hits=0;score=0;streak=0;predLocked=false;quizDone=false;chartData=[];el('score').textContent='0';el('trials').textContent='0';el('streak').textContent='0';el('prediction').disabled=false;el('lockBtn').disabled=false;el('predmsg').textContent='';el('result').textContent='Ready for your experiment!';el('freq').textContent='Relative frequency: --';el('progress').textContent='0 / 100 trials completed';el('badge').textContent='Badge: 🧪 Rookie Scientist';el('question').textContent='Run at least 100 trials to unlock the challenge.';el('answers').innerHTML='';el('quizmsg').textContent='';draw();};
+ draw();
+})();
+</script>
+</body>
+</html>
